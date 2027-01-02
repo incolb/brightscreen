@@ -34,7 +34,7 @@ public sealed class AutoUpdateService : IDisposable
     private bool _disposed;
 
     public static Version CurrentVersion =>
-        UpdateChecker.NormalizeVersion(Assembly.GetExecutingAssembly().GetName().Version ?? new Version(1, 0, 0, 0));
+        UpdateChecker.NormalizeVersion(Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0, 0));
 
     public static string CurrentVersionDisplay => UpdateChecker.FormatVersion(CurrentVersion);
 

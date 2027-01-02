@@ -197,6 +197,12 @@ public sealed class SettingsAndPresetTests
     [Fact]
     public void UpdateChecker_ParsesReleaseJsonVersionsAndSha256Accurately()
     {
+        Assert.True(UpdateChecker.TryParseSemVer("v0.0.0", out var v000));
+        Assert.Equal("v0.0.0", UpdateChecker.FormatVersion(v000));
+        Assert.True(UpdateChecker.TryParseSemVer("v0.0.1", out var v001));
+        Assert.True(UpdateChecker.IsNewerVersion(v000, v001));
+        Assert.False(UpdateChecker.IsNewerVersion(v000, v000));
+
         Assert.True(UpdateChecker.TryParseSemVer("v1.2.3", out var v123));
         Assert.True(UpdateChecker.TryParseSemVer("1.0.0", out var v100));
         Assert.True(UpdateChecker.IsNewerVersion(v100, v123));

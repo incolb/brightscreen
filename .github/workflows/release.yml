@@ -45,14 +45,14 @@ jobs:
       - name: Build Windows Setup Installer (Inno Setup)
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart('v') } else { "1.0.0" }
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart('v') } else { "0.0.0" }
           New-Item -ItemType Directory -Force -Path release | Out-Null
           iscc "/DAppVersion=$tag" installer\BrightScreen.iss
 
       - name: Package Portable EXE, Installer ZIP, and SHA256SUMS
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v1.0.0" }
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v0.0.0" }
           New-Item -ItemType Directory -Force -Path release | Out-Null
 
           $portableExe = "release\BrightScreen-$tag-win-x64-portable.exe"
