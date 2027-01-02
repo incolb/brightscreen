@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>BrightScreen · Display check</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f3f5;color:#182331;font:16px/1.5 system-ui,sans-serif}
+main{max-width:1010px;margin:auto;padding:24px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:0 0 18px;border-bottom:1px solid #c6cdd5;font-weight:700}
+header span{font-weight:400;color:#435467}h1{letter-spacing:-.04em;font-size:clamp(26px,4vw,40px);line-height:1.2;margin:26px 0 8px}
+p{margin:0 0 14px;color:#435467}h2{font-size:18px;margin:0 0 14px}
+.panel{background:white;padding:22px;border-radius:15px;border:1px solid #d9dfe6}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+label{display:block;font-weight:600;font-size:14px;margin-top:13px}
+input,select,textarea,button{font:inherit;color:inherit;border-radius:8px;padding:9px 11px;background:white;border:1px solid #9aa7b5}
+input,textarea,label select{width:100%;display:block;margin-top:5px;font-weight:400;font-size:16px}
+textarea{resize:vertical}button{cursor:pointer;font-weight:600;font-size:15px}
+button:hover{background:#e7f3ff}button.primary{background:#144fba;color:white;border:1px solid #144fba}
+button.primary:hover{background:#103d8c}:focus-visible{outline:3px solid #2878e2;outline-offset:3px}
+#strip{display:grid;grid-template-columns:repeat(11,1fr);overflow:hidden;border-radius:10px;border:1px solid #aaa}
+#strip div{padding:34px 0;text-align:center;font:600 13px monospace}
+#out{font:14px/1.6 ui-monospace,monospace;background:#f6f8fa;margin:14px 0}
+#msg{min-height:1.6em;font-size:14px;color:#14574c;margin-top:10px}
+@media(max-width:740px){main{padding:14px}.grid{grid-template-columns:1fr}.panel{padding:16px}#strip div{font-size:11px}}
+@media(forced-colors:active){#strip{forced-color-adjust:none}}
+</style>
+</head>
+<body>
+<main>
+<header><div>BrightScreen <span> / <bdi data-i="local"></bdi></span></div>
+<select id="lang" aria-label="Language / Til / Язык"><option value="en">English</option><option value="uz">O‘zbekcha</option><option value="ru">Русский</option></select></header>
+<h1 data-i="title"></h1>
+<p data-i="intro"></p>
+<div id="strip" aria-hidden="true"></div>
+<div class="grid">
+<section class="panel">
+<h2 data-i="setup"></h2>
+<label><span data-i="release"></span><input id="version" maxlength="60" placeholder="v0.0.0"></label>
+<label><span data-i="device"></span><input id="device" maxlength="100" placeholder="Windows 11 · HDMI · HDR"></label>
+<label><span data-i="level"></span><input id="level" maxlength="40" placeholder="60 → 65 → 60"></label>
+<div id="checks"></div>
+<label><span data-i="note"></span><textarea id="note" maxlength="1200" rows="3"></textarea></label>
+</section>
+<section class="panel">
+<h2 data-i="summary"></h2>
+<p data-i="privacy"></p>
+<textarea id="out" aria-label="Markdown" readonly rows="15"></textarea>
+<div class="row"><button id="copy" class="primary" data-i="copy"></button><button id="save" data-i="save"></button></div>
+<div id="msg" role="status"></div>
+</section>
+</div>
+</main>
+<script>
+const words={
+ en:{
+  local:'Offline check',title:'Check one display at a time',
+  intro:'Note your settings. Move this window to the selected screen. Change brightness by a few points in BrightScreen, compare the gray steps, then restore your settings. This page cannot measure luminance or control your display.',
+  setup:'01   Your observations',release:'Release or commit and package',device:'Windows, connection and HDR',level:'Slider before → after → restored',
+  tests:['Selected screen changed as expected','Other screen stayed unchanged','Value persisted after reopening the panel','Value persisted after waking from sleep','Original settings restored'],
+  states:['Not tested','Yes','No','Not applicable'],note:'Steps or unexpected behavior',summary:'02   Preview your report',
+  privacy:'Only the fields you fill in are used. No data is uploaded. Remove personal details before sharing. The report uses English labels.',
+  copy:'Copy report',save:'Save .md',copied:'Copied.',manual:'Text selected. Press Ctrl+C to copy.'},
+ uz:{
+  local:'Oflayn sinov',title:'Har bir ekranni alohida tekshiring',
+  intro:'Avvalgi sozlamalarni yozib oling. Oynani tanlangan ekranga suring. BrightScreen’da yorqinlikni bir necha pog‘onaga o‘zgartiring, kulrang tuslarni solishtiring va sozlamalarni tiklang. Sahifa yorqinlikni o‘lchamaydi va ekranni boshqarmaydi.',
+  setup:'01   Kuzatuvlaringiz',release:'Versiya yoki commit va paket turi',device:'Windows, ulanish turi va HDR',level:'Dastlabki → yangi → tiklangan qiymat',
+  tests:['Tanlangan ekran kutilgandek o‘zgardi','Boshqa ekran o‘zgarmadi','Panelni qayta ochganda qiymat saqlandi','Uyqu rejimidan chiqqanda qiymat saqlandi','Dastlabki sozlamalar tiklandi'],
+  states:['Tekshirilmadi','Ha','Yo‘q','Tegishli emas'],note:'Qadamlar yoki kutilmagan natija',summary:'02   Hisobotni tekshiring',
+  privacy:'Ma’lumotlar hech qayerga yuborilmaydi. Ulashishdan oldin shaxsiy ma’lumotlarni olib tashlang. Hisobotdagi savollar ingliz tilida.',
+  copy:'Nusxa olish',save:'.md saqlash',copied:'Nusxa olindi.',manual:'Matn belgilandi. Ctrl+C bosing.'},
+ ru:{
+  local:'Офлайн-проверка',title:'Проверяйте экраны по одному',
+  intro:'Запишите исходные настройки. Переместите окно на выбранный экран. Измените яркость в BrightScreen на несколько делений, сравните оттенки серого и верните настройки. Страница не измеряет яркость и не управляет экраном.',
+  setup:'01   Наблюдения',release:'Версия или коммит и тип пакета',device:'Windows, подключение и HDR',level:'Исходное → новое → восстановленное значение',
+  tests:['Яркость выбранного экрана изменилась как ожидалось','Другой экран не изменился','Значение сохранилось после открытия панели','Значение сохранилось после выхода из сна','Исходные настройки восстановлены'],
+  states:['Не проверялось','Да','Нет','Неприменимо'],note:'Действия или неожиданный результат',summary:'02   Проверьте отчёт',
+  privacy:'Данные никуда не отправляются. Удалите личную информацию перед публикацией. В отчёте используются английские заголовки.',
+  copy:'Копировать',save:'Сохранить .md',copied:'Скопировано.',manual:'Текст выделен. Нажмите Ctrl+C.'}
+};
+const el=id=>document.getElementById(id);
+const text=()=>words[el('lang').value];
+for(const n of [0,12,32,64,96,128,160,192,224,243,255]){
+ const tile=document.createElement('div');
+ tile.textContent=n;
+ tile.style.background='rgb('+[n,n,n].join(',')+')';
+ tile.style.color=n<120?'white':'black';
+ el('strip').append(tile);
+}
+const answers=words.en.tests.map((_,i)=>{
+ const label=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
+ select.id='check'+i;
+ label.append(caption,select);
+ el('checks').append(label);
+ return {caption,select};
+});
+function preview(){
+ const value=id=>el(id).value.trim()||'—';
+ const rows=['## BrightScreen display check','', '- Build / package: '+value('version'),'- Setup: '+value('device'),'- Slider: '+value('level'),''];
+ answers.forEach(({select},i)=>rows.push('- '+words.en.tests[i]+': '+words.en.states[select.selectedIndex]));
+ rows.push('','### Notes',value('note'));
+ el('out').value=rows.join('\n');
+ el('msg').textContent='';
+}
+function translate(){
+ const w=text();
+ document.documentElement.lang=el('lang').value;
+ document.querySelectorAll('[data-i]').forEach(node=>node.textContent=w[node.dataset.i]);
+ answers.forEach(({caption,select},i)=>{
+  caption.textContent=w.tests[i];
+  const index=Math.max(0,select.selectedIndex);
+  select.replaceChildren(...w.states.map((name,j)=>new Option(name,String(j))));
+  select.selectedIndex=index;
+ });
+ preview();
+}
+el('lang').addEventListener('change',translate);
+document.addEventListener('input',preview);
+el('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(el('out').value);el('msg').textContent=text().copied;}
+ catch{el('out').select();el('msg').textContent=text().manual;}
+};
+el('save').onclick=()=>{
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([el('out').value],{type:'text/markdown;charset=utf-8'}));
+ link.download='BrightScreen-check.md';
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+translate();
+</script>
+</body>
+</html>

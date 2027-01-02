@@ -2,6 +2,12 @@
 
 All notable changes to **BrightScreen** are documented in this file.
 
+## Unreleased
+
+- Tagged builds derive the Windows application version from the release tag. The ZIP installer reads the executable version for Windows Installed Apps.
+- Automatic updates require a matching package and a single valid checksum entry. Incomplete releases are checked again later.
+- Added update regression tests, a multilingual offline display report, a manual test guide and GitHub report templates.
+
 ## [0.0.0] - 2027-01-02
 
 ### Final Release

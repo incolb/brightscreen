@@ -1,100 +1,76 @@
 # BrightScreen
 
-**Fast, fluid, ultra-crisp display brightness, contrast, and color control for Windows 10 & Windows 11.**
+Control brightness, contrast and color on Windows 10 and 11 x64. Switch between the laptop panel and an external display from the system tray. The interface supports English, O‘zbekcha and Русский.
 
-> *O'zbekcha:* **BrightScreen** — Windows 10/11 kompyuterlari va istalgan monitor (noutbuk ekrani, tashqi HDMI/DP/DVI monitor, HDR yoki ko'p monitorli tizim) uchun yorug'lik, kontrast va rang haroratini o'ta silliq va tezkor boshqarish ilovasi.
+[Download for Windows](https://github.com/incolb/brightscreen/releases/latest) · [Display check](docs/display-testing.md) · [Report a problem](https://github.com/incolb/brightscreen/issues/new/choose) · [Build history](https://github.com/incolb/brightscreen/actions/workflows/release.yml)
 
----
+**O‘zbekcha** — [Releases](https://github.com/incolb/brightscreen/releases/latest) sahifasida **Assets** bo‘limini oching. O‘rnatish uchun `Setup.exe`, o‘rnatmasdan ishlatish uchun `portable.exe` bilan tugaydigan faylni tanlang. [O‘zbekcha sinov](docs/display-testing.md#ozbekcha).
 
-## Highlights
+**Русский** — В разделе **Assets** на [странице выпуска](https://github.com/incolb/brightscreen/releases/latest) выберите файл с окончанием `Setup.exe` для установки или `portable.exe` для запуска без установки. [Проверка экрана](docs/display-testing.md#russian).
 
-- **Full-Range Brightness (`0%` Blackout → `100%` Native → `130%` MAX Boost):** Dim down to pitch-black (`0%`) at night or boost beyond native headroom (`101–130%`) when needed.
-- **Universal Windows & Monitor Compatibility:**
-  - **Laptop Backlight (WMI):** Native internal panel brightness control.
-  - **External Monitors (DDC/CI):** Capability-verified hardware brightness & contrast via `dxva2.dll` with non-blocking async I2C queueing.
-  - **Per-Monitor 16-bit GPU LUT + Overlay Fallback:** Works even on DVI/VGA/HDMI displays without DDC/CI, and seamlessly handles Windows GDI clamping via click-through per-monitor overlays.
-  - **Windows HDR & Color Effects:** Detects active HDR displays via `QueryDisplayConfig` and pairs with DWM `Magnification.dll` 5×5 color matrices.
-  - **Resilient Watchdog & Resume Sync:** Automatically restores active display calibration after monitor hot-plug, sleep/wake, UAC prompts, or lock screen unlock.
-- **Hardware EDID Analysis (`✦ Optimized`):** Reads each monitor's real binary EDID data (panel size, native gamma, sRGB gamut coverage, white point) to recommend and apply a tailored `Optimized` profile per screen.
-- **Compact Main Panel + Expandable Drawer:**
-  - Main view keeps **Brightness**, **Contrast**, **Monitor Switcher**, **`✦ Optimized`**, and the **Emergency Reset Keycap Tablo** immediately ready.
-  - Presets (`Standard`, `Night`, `Reading`, `Cinema`, `Gaming`, `Design`, plus custom presets), **Color Temperature (`1900K–10000K`)**, **Saturation (`0–150%`)**, **Gamma**, **RGB Gains**, **Color Filters** (`Normal`, `Grayscale`, `Sepia`, `Invert`), and **Auto Day/Night Schedule** open smoothly from the expandable drawer.
-- **VSync Fluid Sliders & Crisp Glass UI:**
-  - Custom `FluidSlider` animated at monitor refresh rate (`CompositionTarget.Rendering`), supporting drag, mouse wheel, and right-click reset.
-  - **4 Live Themes:** `Default` & `Monochrome-Glass UI` in both **Dark** and **Light** modes with razor-sharp ClearType typography and pixel-snapped borders.
-- **2 Selectable App Icons:** Switch live in Settings between **Warm Sun** and **Monochrome Glass** across the in-app vector emblem, Taskbar, System Tray, Start Menu, Desktop, and Windows Installed Apps.
-- **Customizable Backup Emergency Reset Hotkey:** Change the global reset shortcut (default `Ctrl+Alt+R`) in Settings to any combination you prefer — even if brightness is lowered to `0%`, pressing your backup hotkey instantly restores all screens.
-- **Seamless Automatic Updates (Zero Reinstall):** Checks [GitHub Releases](https://github.com/incolb/brightscreen/releases) automatically, verifies SHA-256 checksums, upgrades in place without requiring manual reinstallation, and preserves 100% of user settings & display calibrations in `%AppData%\BrightScreen\settings.json` (with automatic backup mirror recovery).
-- **Multi-Language:** Live switching between **O'zbekcha (`UZ`)**, **English (`EN`)**, and **Русский (`RU`)**.
+## Choose a package
 
----
+| File suffix in the latest release | Use it for |
+| --- | --- |
+| `-win-x64-Setup.exe` | Per-user installation with Start menu shortcuts and an uninstaller in Windows Settings. |
+| `-win-x64-portable.exe` | Running the app from a writable folder. Settings are kept in `%AppData%\BrightScreen`. |
+| `-win-x64.zip` | Script installation. Extract the archive before running `Install-BrightScreen.bat`. |
+| `SHA256SUMS.txt` | Compare the entry for your exact package with the result of `Get-FileHash` in PowerShell. |
 
-## Download & Installation (End Users)
+The Windows packages include the runtime. GitHub’s **Source code** archives are for building the project. See the [changelog](CHANGELOG.md) for differences between the latest download and work on the main branch.
 
-No `.NET` runtime installation is required — release binaries are **self-contained (`win-x64`)** and work out of the box on any Windows 10 (1809+) or Windows 11 PC.
+## First use
 
-### Option 1: Windows Installer (`Setup.exe` — Recommended)
-1. Download the latest **`BrightScreen-v*-win-x64-Setup.exe`** from [GitHub Releases](https://github.com/incolb/brightscreen/releases/latest).
-2. Run the installer — no administrator privileges needed. It installs cleanly to `%LocalAppData%\Programs\BrightScreen`, creates **Desktop** and **Start Menu** shortcuts, and registers BrightScreen in **Windows Settings → Apps → Installed Apps** with a native uninstaller.
-3. All future updates download, verify SHA-256, and install **100% automatically in the background** — no clicking "Check Update", no manual reinstall needed, and all user settings are preserved.
-
-### Option 2: Portable Single-File Executable
-1. Download the latest `BrightScreen-v*-win-x64-portable.exe` from [GitHub Releases](https://github.com/incolb/brightscreen/releases/latest).
-2. Double-click to run immediately (also auto-updates 100% automatically in place!).
-
-### Option 3: Script Installer Archive (`.zip`)
-1. Download and extract the latest `BrightScreen-v*-win-x64.zip` from [GitHub Releases](https://github.com/incolb/brightscreen/releases/latest).
-2. Double-click **`Install-BrightScreen.bat`** (or run `powershell -ExecutionPolicy Bypass -File .\install.ps1`).
-3. To uninstall cleanly at any time, uninstall from Windows Settings or double-click **`Uninstall-BrightScreen.bat`**.
-
----
-
-## Global Keyboard Shortcuts
+1. Open the panel from the tray. Check the emergency reset shortcut in Settings before adjusting brightness. Its default is **Ctrl + Alt + R** and it resets all displays.
+2. Select a display. Note its original settings, then try a small brightness change. With multiple displays, check which screens changed.
+3. Use a preset such as Night, Reading or Design, or adjust color temperature, gamma and individual RGB channels. Save your preferred settings as a custom preset.
 
 | Shortcut | Action |
-|---|---|
-| `Ctrl + Alt + ↑` / `↓` | Brightness Up / Down |
-| `Ctrl + Alt + →` / `←` | Contrast Up / Down |
-| `Ctrl + Alt + N` | Toggle Quick Night Mode |
-| `Ctrl + Alt + R` *(Customizable in Settings)* | **Emergency Instant Reset** (restores all monitors) |
-| `Ctrl + Alt + B` | Toggle BrightScreen Panel |
-| `Right-click` on any slider | Smoothly reset that parameter to default |
+| --- | --- |
+| Ctrl + Alt + B | Toggle the control panel |
+| Ctrl + Alt + ↑ / ↓ | Raise or lower brightness |
+| Ctrl + Alt + → / ← | Raise or lower contrast |
+| Ctrl + Alt + N | Toggle night mode |
+| Right-click a slider | Reset that control |
 
----
+## Display support
 
-## Building From Source
+| Setup | What to check |
+| --- | --- |
+| Laptop panel | Windows may expose backlight control through WMI. Compare the setting with Windows brightness controls. |
+| HDMI or DisplayPort monitor | Hardware adjustments depend on DDC/CI support. Check the monitor menu and whether a dock or adapter is in use. |
+| No hardware controls | A gamma adjustment or dimming overlay can change the visible image while the physical backlight stays at the same level. |
+| HDR or several monitors | Some color effects can affect more than one display. Check each screen separately after switching HDR or waking the PC. |
 
-### Prerequisites
-- Windows 10 / 11 (x64)
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+A setting above 100% changes the image processing. It cannot raise a display’s physical peak brightness beyond its hardware limits. For color-critical work, use a measured calibration and check whether any software filters are active.
 
-### Build & Run Tests
+## Help test a display
+
+Use the [five-minute checklist](docs/display-testing.md) or [download the offline report form](https://github.com/incolb/brightscreen/raw/refs/heads/main/docs/display-check.html). Save the HTML file and open it in your browser. It works in three languages, stores no results on a server and lets you save a Markdown report. Share only what you are comfortable publishing.
+
+[Search issues](https://github.com/incolb/brightscreen/issues) before filing a new one. Include the release, package type, Windows build, display connection, steps and actual result. Please omit serial numbers, raw EDID, full logs and personal files.
+
+## Build from source
+
+On Windows x64, install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). From the repository root, run these commands in PowerShell.
+
 ```powershell
 dotnet build BrightScreen.sln -c Release
 dotnet test BrightScreen.sln -c Release --no-build
+dotnet run --project src/BrightScreen/BrightScreen.csproj -c Release --no-build
 ```
 
-### Publish Universal Self-Contained Single-File `.exe`
+To create a standalone executable, use the same publish settings as the Windows workflow.
+
 ```powershell
-dotnet publish src\BrightScreen\BrightScreen.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish
+dotnet publish src/BrightScreen/BrightScreen.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish
 ```
 
----
-
-## Architecture
-
-```text
-BrightScreen.sln
-├── src/BrightScreen.Core/       # Pure display math, EDID analyzer, WMI, DDC/CI, GPU LUT, DWM Matrix, presets, settings, localization
-├── src/BrightScreen/            # Native WPF UI, FluidSlider, BrandIcon vector control, 4 glass themes, hotkeys, tray, schedule, OSD
-├── tests/BrightScreen.Tests/    # xUnit test suite covering gamma/matrix math, EDID analysis, hotkeys, schedule, and settings persistence
-├── installer/BrightScreen.iss   # Official Inno Setup 6 Windows Installer script (Desktop + Start Menu + Installed Apps)
-├── install.ps1 / uninstall.ps1  # Zero-admin PowerShell installer & uninstaller
-└── .github/workflows/           # Automated CI build, test, and GitHub Release packaging
-```
-
----
+- [BrightScreen.Core](src/BrightScreen.Core) contains display routing, color calculations, presets, settings and update metadata handling.
+- [BrightScreen](src/BrightScreen) contains the WPF interface, tray controls, hotkeys and update service.
+- [Tests](tests/BrightScreen.Tests) cover calculations, settings, scheduling, routing and update selection.
+- [Contributing](CONTRIBUTING.md) describes how to report results, submit changes and verify packages.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+[MIT](LICENSE)
