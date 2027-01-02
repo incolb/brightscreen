@@ -1,0 +1,879 @@
+<Window x:Class="BrightScreen.Views.MainFlyoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="clr-namespace:BrightScreen.Core.Models;assembly=BrightScreen.Core"
+        xmlns:controls="clr-namespace:BrightScreen.Controls"
+        Title="BrightScreen"
+        Icon="{Binding CurrentAppIcon}"
+        Width="444"
+        SizeToContent="Height"
+        MaxHeight="780"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="{Binding ShowInTaskbar}"
+        Topmost="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        KeyDown="Window_KeyDown"
+        Deactivated="Window_Deactivated"
+        MouseMove="Window_MouseMove"
+        MouseLeave="Window_MouseLeave">
+
+    <Grid x:Name="RootContainer" Margin="18" RenderTransformOrigin="0.5,0.8">
+        <Grid.RenderTransform>
+            <TransformGroup>
+                <ScaleTransform x:Name="RootScale" ScaleX="1" ScaleY="1"/>
+                <TranslateTransform x:Name="RootTranslate" Y="0"/>
+            </TransformGroup>
+        </Grid.RenderTransform>
+
+        <!-- Dedicated Sibling Ambient Shadow Layer (contains ZERO text -> 100% razor-sharp ClearType!) -->
+        <Border CornerRadius="18"
+                Background="{DynamicResource WindowShadowBackdropBrush}"
+                IsHitTestVisible="False">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="26" ShadowDepth="8" Opacity="0.62" Color="{DynamicResource WindowShadowColor}"/>
+            </Border.Effect>
+        </Border>
+
+        <!-- Razor-Sharp Foreground Glass Shell (NO Effect on container -> pixel-snapped borders & crisp typography) -->
+        <Border x:Name="RootBorder"
+                Background="{DynamicResource WindowBgBrush}"
+                BorderBrush="{DynamicResource WindowBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="18"
+                SnapsToDevicePixels="True">
+            <Grid>
+                <!-- Subtle Ambient Light Orbs & Interactive Cursor Glass Spotlight -->
+                <Border CornerRadius="17" Background="{DynamicResource AmbientOrbTopBrush}" IsHitTestVisible="False"/>
+                <Border CornerRadius="17" Background="{DynamicResource AmbientOrbBottomBrush}" IsHitTestVisible="False"/>
+                <Border x:Name="SpotlightLayer" CornerRadius="17" Opacity="0" IsHitTestVisible="False"/>
+                <Border CornerRadius="17" Background="{DynamicResource WindowGlassSheenBrush}" IsHitTestVisible="False"/>
+
+                <!-- Crisp 1px Specular Top Rim Highlight -->
+                <Border CornerRadius="17" BorderThickness="0,1,0,0" BorderBrush="#40FFFFFF" IsHitTestVisible="False"/>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="735">
+                    <StackPanel Margin="16,14,16,15">
+
+                        <!-- Draggable Header -->
+                        <Grid Margin="0,0,0,12" Background="Transparent" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Pure GPU Vector App Icon (44x44, infinitely sharp at every DPI!) -->
+                            <controls:BrandIcon x:Name="LogoBrandIcon"
+                                                Variant="{Binding AppIcon}"
+                                                Width="44" Height="44"
+                                                Margin="0,0,12,0"
+                                                Cursor="Hand"
+                                                MouseEnter="LogoBadge_MouseEnter"
+                                                RenderTransformOrigin="0.5,0.5">
+                                <controls:BrandIcon.RenderTransform>
+                                    <RotateTransform x:Name="LogoRotate" Angle="0"/>
+                                </controls:BrandIcon.RenderTransform>
+                            </controls:BrandIcon>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,6,0">
+                                <TextBlock Text="{Binding Loc[AppTitle]}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text="{Binding Loc[Subtitle]}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Command="{Binding ToggleUiStyleCommand}"
+                                    ToolTip="{Binding Loc[StyleToggleTooltip]}"
+                                    Margin="0,0,4,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsMonochromeGlass}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource ActiveCardBgBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource ActiveCardBorderBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <TextBlock Text="{Binding UiStyleGlyph}" FontSize="14"/>
+                            </Button>
+
+                            <Button Style="{StaticResource IconButtonStyle}"
+                                    Command="{Binding ToggleThemeModeCommand}"
+                                    ToolTip="{Binding Loc[ThemeToggleTooltip]}"
+                                    Margin="0,0,4,0">
+                                <TextBlock Text="{Binding ThemeModeGlyph}" FontSize="13.5"/>
+                            </Button>
+
+                            <Button Command="{Binding TogglePinCommand}"
+                                    ToolTip="{Binding Loc[PinTooltip]}"
+                                    Margin="0,0,4,0">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                                <Setter Property="Background" Value="{DynamicResource ActiveCardBgBrush}"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource ActiveCardBorderBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <TextBlock Text="📌" FontSize="11"/>
+                            </Button>
+
+                            <Button Style="{StaticResource IconButtonStyle}"
+                                    Command="{Binding OpenSettingsCommand}"
+                                    ToolTip="{Binding Loc[SettingsTooltip]}"
+                                    Margin="0,0,4,0">
+                                <TextBlock Text="⚙" FontSize="13.5"/>
+                            </Button>
+
+                            <Button Style="{StaticResource IconButtonStyle}"
+                                    Command="{Binding MinimizeToTrayCommand}"
+                                    ToolTip="{Binding Loc[MinimizeTooltip]}">
+                                <TextBlock Text="—" FontSize="11" FontWeight="Bold"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Seamless Auto-Update Notification Pill (hidden when up to date) -->
+                    <Border Background="{DynamicResource ActiveCardBgBrush}"
+                            BorderBrush="{DynamicResource ActiveCardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="10"
+                            Padding="10,7"
+                            Margin="0,0,0,10"
+                            SnapsToDevicePixels="True"
+                            Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BoolToVis}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="⬇" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding UpdateBannerText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Style="{StaticResource AccentButtonStyle}"
+                                    Height="24"
+                                    Padding="10,0"
+                                    FontSize="11"
+                                    Content="{Binding Loc[Update_InstallBtn]}"
+                                    Command="{Binding ApplyUpdateCommand}"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Crisp Glass Monitor Selector Strip -->
+                    <Border Background="{DynamicResource CardBgBrush}"
+                            BorderBrush="{DynamicResource CardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="13"
+                            Padding="11,9"
+                            Margin="0,0,0,11"
+                            SnapsToDevicePixels="True">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,7">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Loc[Monitors]}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    <Button Command="{Binding RefreshMonitorsCommand}"
+                                            ToolTip="{Binding Loc[RefreshTooltip]}"
+                                            Margin="7,0,0,0" Cursor="Hand">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource IconButtonStyle}">
+                                                <Setter Property="Width" Value="21"/>
+                                                <Setter Property="Height" Value="21"/>
+                                                <Setter Property="FontSize" Value="11"/>
+                                            </Style>
+                                        </Button.Style>
+                                        <TextBlock Text="↻"/>
+                                    </Button>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                            Visibility="{Binding HasMultipleMonitors, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding Loc[SyncAll]}" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                    <ToggleButton Style="{StaticResource ModernToggleSwitch}"
+                                                  IsChecked="{Binding SyncAllMonitors, Mode=TwoWay}"
+                                                  ToolTip="{Binding Loc[SyncAllTooltip]}"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <ItemsControl ItemsSource="{Binding Monitors}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Command="{Binding DataContext.SelectMonitorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}"
+                                                Cursor="Hand"
+                                                Margin="0,0,7,4">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Card"
+                                                            Background="{DynamicResource SurfaceSubtleBrush}"
+                                                            BorderBrush="{DynamicResource BorderBrushSubtle}"
+                                                            BorderThickness="1"
+                                                            CornerRadius="10"
+                                                            Padding="10,7"
+                                                            SnapsToDevicePixels="True"
+                                                            RenderTransformOrigin="0.5,0.5">
+                                                        <Border.RenderTransform>
+                                                            <TransformGroup>
+                                                                <ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1"/>
+                                                                <TranslateTransform x:Name="CardLift" Y="0"/>
+                                                            </TransformGroup>
+                                                        </Border.RenderTransform>
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding ShortName}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                                <TextBlock Text="{Binding ResolutionText}" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                            </StackPanel>
+                                                            <Button Command="{Binding DataContext.CycleMonitorModeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                    CommandParameter="{Binding}"
+                                                                    ToolTip="{Binding DataContext.Loc[BadgeClickTooltip], RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                    Cursor="Hand"
+                                                                    Margin="9,0,0,0"
+                                                                    VerticalAlignment="Center">
+                                                                <Button.Template>
+                                                                    <ControlTemplate TargetType="Button">
+                                                                        <Border x:Name="BadgeBd"
+                                                                                Background="{DynamicResource BadgeBgBrush}"
+                                                                                BorderBrush="{DynamicResource BadgeBorderBrush}"
+                                                                                BorderThickness="1"
+                                                                                CornerRadius="6"
+                                                                                Padding="6.5,2.5">
+                                                                            <TextBlock Text="{Binding ControlBadge}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource BadgeFgBrush}"/>
+                                                                        </Border>
+                                                                        <ControlTemplate.Triggers>
+                                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                                <Setter TargetName="BadgeBd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+                                                                            </Trigger>
+                                                                        </ControlTemplate.Triggers>
+                                                                    </ControlTemplate>
+                                                                </Button.Template>
+                                                            </Button>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Card" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+                                                            <Trigger.EnterActions>
+                                                                <BeginStoryboard><Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="CardLift" Storyboard.TargetProperty="Y" To="-1.2" Duration="0:0:0.13">
+                                                                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                                    </DoubleAnimation>
+                                                                </Storyboard></BeginStoryboard>
+                                                            </Trigger.EnterActions>
+                                                            <Trigger.ExitActions>
+                                                                <BeginStoryboard><Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="CardLift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.15"/>
+                                                                </Storyboard></BeginStoryboard>
+                                                            </Trigger.ExitActions>
+                                                        </Trigger>
+                                                        <Trigger Property="IsPressed" Value="True">
+                                                            <Trigger.EnterActions>
+                                                                <BeginStoryboard><Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="0.965" Duration="0:0:0.08"/>
+                                                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="0.965" Duration="0:0:0.08"/>
+                                                                </Storyboard></BeginStoryboard>
+                                                            </Trigger.EnterActions>
+                                                            <Trigger.ExitActions>
+                                                                <BeginStoryboard><Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
+                                                                    <DoubleAnimation Storyboard.TargetName="CardScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
+                                                                </Storyboard></BeginStoryboard>
+                                                            </Trigger.ExitActions>
+                                                        </Trigger>
+                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter TargetName="Card" Property="Background" Value="{DynamicResource ActiveCardBgBrush}"/>
+                                                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource ActiveCardBorderBrush}"/>
+                                                        </DataTrigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- MAIN CONTROLS CARD: Crisp Glass Card + Volumetric Sliders (Brightness & Contrast ONLY) -->
+                    <Border Background="{DynamicResource CardBgBrush}"
+                            BorderBrush="{DynamicResource CardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="13"
+                            Padding="14,12"
+                            Margin="0,0,0,11"
+                            SnapsToDevicePixels="True"
+                            Visibility="{Binding HasSelectedMonitor, Converter={StaticResource BoolToVis}}">
+                        <StackPanel DataContext="{Binding SelectedMonitor}">
+
+                            <!-- Fluid Glowing Brightness -->
+                            <Grid Margin="0,0,0,3">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="☀" Foreground="{DynamicResource AccentGoldBrush}" FontSize="14.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding DataContext.Loc[Brightness], RelativeSource={RelativeSource AncestorType=Window}}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                </StackPanel>
+                                <TextBlock x:Name="BrightnessValueText"
+                                           Text="{Binding BrightnessLabel}"
+                                           HorizontalAlignment="Right"
+                                           FontSize="13.5" FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentGoldBrush}"
+                                           RenderTransformOrigin="1,0.5">
+                                    <TextBlock.RenderTransform>
+                                        <ScaleTransform x:Name="BrightnessTextScale" ScaleX="1" ScaleY="1"/>
+                                    </TextBlock.RenderTransform>
+                                </TextBlock>
+                            </Grid>
+                            <controls:FluidSlider Minimum="0" Maximum="130" WheelStep="4"
+                                                  ParameterTag="Brightness"
+                                                  TrackBrush="{DynamicResource BrightnessTrackBrush}"
+                                                  FillBrush="{DynamicResource BrightnessFillBrush}"
+                                                  AccentBrush="{DynamicResource AccentGoldBrush}"
+                                                  GlowColor="{DynamicResource AccentGoldGlowColor}"
+                                                  Value="{Binding Brightness, Mode=TwoWay}"
+                                                  DragStateChanged="FluidSlider_DragStateChanged"
+                                                  RightClickResetRequested="FluidSlider_RightClickReset"
+                                                  Margin="0,0,0,10"/>
+
+                            <!-- Fluid Glowing Contrast -->
+                            <Grid Margin="0,0,0,3">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="◐" Foreground="{DynamicResource AccentCyanBrush}" FontSize="14.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding DataContext.Loc[Contrast], RelativeSource={RelativeSource AncestorType=Window}}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                </StackPanel>
+                                <TextBlock x:Name="ContrastValueText"
+                                           Text="{Binding ContrastLabel}"
+                                           HorizontalAlignment="Right"
+                                           FontSize="13.5" FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentCyanBrush}"
+                                           RenderTransformOrigin="1,0.5">
+                                    <TextBlock.RenderTransform>
+                                        <ScaleTransform x:Name="ContrastTextScale" ScaleX="1" ScaleY="1"/>
+                                    </TextBlock.RenderTransform>
+                                </TextBlock>
+                            </Grid>
+                            <controls:FluidSlider Minimum="0" Maximum="100" WheelStep="4"
+                                                  ParameterTag="Contrast"
+                                                  TrackBrush="{DynamicResource TrackBgBrush}"
+                                                  FillBrush="{DynamicResource ContrastFillBrush}"
+                                                  AccentBrush="{DynamicResource AccentCyanBrush}"
+                                                  GlowColor="{DynamicResource AccentCyanGlowColor}"
+                                                  Value="{Binding Contrast, Mode=TwoWay}"
+                                                  DragStateChanged="FluidSlider_DragStateChanged"
+                                                  RightClickResetRequested="FluidSlider_RightClickReset"/>
+
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ALWAYS-VISIBLE QUICK BAR: Gradient Optimized Pill + 3D Keycap Quick Reset Tablo -->
+                    <Grid Margin="0,0,0,11" Visibility="{Binding HasSelectedMonitor, Converter={StaticResource BoolToVis}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="9"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Button Grid.Column="0"
+                                Command="{Binding ApplyOptimizedCommand}"
+                                ToolTip="{Binding Loc[Preset_OptimizedTooltip]}"
+                                Cursor="Hand">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="OptBd"
+                                            Height="37"
+                                            Background="{DynamicResource OptimizedBgBrush}"
+                                            BorderBrush="{DynamicResource OptimizedBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="11"
+                                            Padding="12,0"
+                                            SnapsToDevicePixels="True"
+                                            RenderTransformOrigin="0.5,0.5">
+                                        <Border.RenderTransform>
+                                            <TransformGroup>
+                                                <ScaleTransform x:Name="OptScale" ScaleX="1" ScaleY="1"/>
+                                                <TranslateTransform x:Name="OptLift" Y="0"/>
+                                            </TransformGroup>
+                                        </Border.RenderTransform>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="✦" FontSize="14" Foreground="{DynamicResource AccentGoldBrush}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Loc[Preset_Optimized]}" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock Text=" · " Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding SelectedMonitor.PanelClass}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="OptBd" Property="BorderBrush" Value="{DynamicResource BorderBrushHover}"/>
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard><Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="OptLift" Storyboard.TargetProperty="Y" To="-1.2" Duration="0:0:0.13"/>
+                                                </Storyboard></BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions>
+                                                <BeginStoryboard><Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="OptLift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.15"/>
+                                                </Storyboard></BeginStoryboard>
+                                            </Trigger.ExitActions>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard><Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="OptScale" Storyboard.TargetProperty="ScaleX" To="0.965" Duration="0:0:0.08"/>
+                                                    <DoubleAnimation Storyboard.TargetName="OptScale" Storyboard.TargetProperty="ScaleY" To="0.965" Duration="0:0:0.08"/>
+                                                </Storyboard></BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions>
+                                                <BeginStoryboard><Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="OptScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
+                                                    <DoubleAnimation Storyboard.TargetName="OptScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
+                                                </Storyboard></BeginStoryboard>
+                                            </Trigger.ExitActions>
+                                        </Trigger>
+                                        <DataTrigger Binding="{Binding IsOptimizedActive}" Value="True">
+                                            <Setter TargetName="OptBd" Property="Background" Value="{DynamicResource ActivePresetBgBrush}"/>
+                                            <Setter TargetName="OptBd" Property="BorderBrush" Value="{DynamicResource ActivePresetBorderBrush}"/>
+                                        </DataTrigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <!-- Tactile 3D Keycap Quick Reset Hotkey Tablo -->
+                        <Button Grid.Column="2"
+                                Command="{Binding ResetSelectedCommand}"
+                                ToolTip="{Binding Loc[QuickResetTooltip]}"
+                                Cursor="Hand">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="ResetTablo"
+                                            Height="37"
+                                            Background="{DynamicResource HotkeyChipBgBrush}"
+                                            BorderBrush="{DynamicResource HotkeyChipBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="11"
+                                            Padding="10,0"
+                                            SnapsToDevicePixels="True"
+                                            RenderTransformOrigin="0.5,0.5">
+                                        <Border.RenderTransform>
+                                            <TransformGroup>
+                                                <ScaleTransform x:Name="ResetScale" ScaleX="1" ScaleY="1"/>
+                                                <TranslateTransform x:Name="ResetLift" Y="0"/>
+                                            </TransformGroup>
+                                        </Border.RenderTransform>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="↺" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource HotkeyChipFgBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <Border Background="{DynamicResource SurfaceSubtleBrush}"
+                                                    BorderBrush="{DynamicResource HotkeyChipBorderBrush}"
+                                                    BorderThickness="1,1,1,2"
+                                                    CornerRadius="6"
+                                                    Padding="7,2"
+                                                    SnapsToDevicePixels="True"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding ResetHotkeyDisplay}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource HotkeyChipFgBrush}" FontFamily="Consolas, Segoe UI"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard><Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="ResetLift" Storyboard.TargetProperty="Y" To="-1.2" Duration="0:0:0.13"/>
+                                                </Storyboard></BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions>
+                                                <BeginStoryboard><Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="ResetLift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.15"/>
+                                                </Storyboard></BeginStoryboard>
+                                            </Trigger.ExitActions>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard><Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="ResetScale" Storyboard.TargetProperty="ScaleX" To="0.94" Duration="0:0:0.08"/>
+                                                    <DoubleAnimation Storyboard.TargetName="ResetScale" Storyboard.TargetProperty="ScaleY" To="0.94" Duration="0:0:0.08"/>
+                                                </Storyboard></BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions>
+                                                <BeginStoryboard><Storyboard>
+                                                    <DoubleAnimation Storyboard.TargetName="ResetScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
+                                                    <DoubleAnimation Storyboard.TargetName="ResetScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
+                                                </Storyboard></BeginStoryboard>
+                                            </Trigger.ExitActions>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </Grid>
+
+                    <!-- SMOOTH ANIMATED GLASS DRAWER -->
+                    <Border Background="{DynamicResource CardBgBrush}"
+                            BorderBrush="{DynamicResource CardBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="13"
+                            Padding="13,9"
+                            SnapsToDevicePixels="True"
+                            Visibility="{Binding HasSelectedMonitor, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <Button Command="{Binding ToggleDrawerCommand}" Cursor="Hand" Background="Transparent" BorderThickness="0">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Grid Background="Transparent" Height="26">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="☰" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding Loc[DrawerTitle]}" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock x:Name="Chevron" Text="▸" HorizontalAlignment="Right" FontSize="14.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                                <TextBlock.RenderTransform>
+                                                    <RotateTransform x:Name="ChevronRotate" Angle="0"/>
+                                                </TextBlock.RenderTransform>
+                                            </TextBlock>
+                                        </Grid>
+                                        <ControlTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsDrawerExpanded}" Value="True">
+                                                <DataTrigger.EnterActions>
+                                                    <BeginStoryboard><Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="ChevronRotate" Storyboard.TargetProperty="Angle" To="90" Duration="0:0:0.22">
+                                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                        </DoubleAnimation>
+                                                    </Storyboard></BeginStoryboard>
+                                                </DataTrigger.EnterActions>
+                                                <DataTrigger.ExitActions>
+                                                    <BeginStoryboard><Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetName="ChevronRotate" Storyboard.TargetProperty="Angle" To="0" Duration="0:0:0.22">
+                                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                        </DoubleAnimation>
+                                                    </Storyboard></BeginStoryboard>
+                                                </DataTrigger.ExitActions>
+                                            </DataTrigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+
+                            <!-- Drawer Body -->
+                            <StackPanel x:Name="DrawerContent"
+                                        Margin="0,10,0,2"
+                                        Visibility="{Binding IsDrawerExpanded, Converter={StaticResource BoolToVis}}">
+                                <StackPanel.RenderTransform>
+                                    <TranslateTransform x:Name="DrawerTranslate" Y="0"/>
+                                </StackPanel.RenderTransform>
+
+                                <!-- Real EDID Hardware Telemetry -->
+                                <Border Background="{DynamicResource SurfaceSubtleBrush}"
+                                        BorderBrush="{DynamicResource BorderBrushSubtle}"
+                                        BorderThickness="1"
+                                        CornerRadius="9"
+                                        Padding="10,8"
+                                        Margin="0,0,0,10"
+                                        DataContext="{Binding SelectedMonitor}">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,3">
+                                            <TextBlock Text="{Binding DataContext.Loc[DisplayAnalysis], RelativeSource={RelativeSource AncestorType=Window}}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}"/>
+                                            <TextBlock Text="{Binding AnalysisTelemetry}" HorizontalAlignment="Right" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </Grid>
+                                        <TextBlock Text="{Binding OptimizedRecommendation}" FontSize="10.5" FontFamily="Consolas, Segoe UI" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Quick Presets Grid -->
+                                <Grid Margin="0,0,0,7">
+                                    <TextBlock Text="{Binding Loc[Presets]}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    <Button Style="{StaticResource PillButtonStyle}"
+                                            HorizontalAlignment="Right"
+                                            Height="24"
+                                            Padding="9,0"
+                                            FontSize="11"
+                                            Content="{Binding Loc[SavePreset]}"
+                                            Command="{Binding RequestSavePresetCommand}"/>
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding Presets}" Margin="0,0,0,8">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,6,6">
+                                                <Button Command="{Binding DataContext.ApplyPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}"
+                                                        Cursor="Hand">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="Pill"
+                                                                    Background="{DynamicResource SurfaceSubtleBrush}"
+                                                                    BorderBrush="{DynamicResource BorderBrushSubtle}"
+                                                                    BorderThickness="1"
+                                                                    CornerRadius="9"
+                                                                    Padding="10,5.5"
+                                                                    RenderTransformOrigin="0.5,0.5">
+                                                                <Border.RenderTransform>
+                                                                    <ScaleTransform x:Name="PrScale" ScaleX="1" ScaleY="1"/>
+                                                                </Border.RenderTransform>
+                                                                <StackPanel Orientation="Horizontal">
+                                                                    <TextBlock Text="{Binding Icon}" FontSize="12.5" Foreground="{DynamicResource AccentGoldBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                                    <TextBlock Text="{Binding DisplayName}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="Pill" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+                                                                    <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource BorderBrushHover}"/>
+                                                                </Trigger>
+                                                                <Trigger Property="IsPressed" Value="True">
+                                                                    <Trigger.EnterActions>
+                                                                        <BeginStoryboard><Storyboard>
+                                                                            <DoubleAnimation Storyboard.TargetName="PrScale" Storyboard.TargetProperty="ScaleX" To="0.94" Duration="0:0:0.08"/>
+                                                                            <DoubleAnimation Storyboard.TargetName="PrScale" Storyboard.TargetProperty="ScaleY" To="0.94" Duration="0:0:0.08"/>
+                                                                        </Storyboard></BeginStoryboard>
+                                                                    </Trigger.EnterActions>
+                                                                    <Trigger.ExitActions>
+                                                                        <BeginStoryboard><Storyboard>
+                                                                            <DoubleAnimation Storyboard.TargetName="PrScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15"/>
+                                                                            <DoubleAnimation Storyboard.TargetName="PrScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15"/>
+                                                                        </Storyboard></BeginStoryboard>
+                                                                    </Trigger.ExitActions>
+                                                                </Trigger>
+                                                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                    <Setter TargetName="Pill" Property="Background" Value="{DynamicResource ActivePresetBgBrush}"/>
+                                                                    <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource ActivePresetBorderBrush}"/>
+                                                                </DataTrigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+
+                                                <Button Visibility="{Binding CanDelete, Converter={StaticResource BoolToVis}}"
+                                                        Command="{Binding DataContext.DeletePresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip="{Binding DataContext.Loc[DeletePresetTooltip], RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        HorizontalAlignment="Right"
+                                                        VerticalAlignment="Top"
+                                                        Margin="0,-4,-4,0"
+                                                        Width="16" Height="16"
+                                                        Cursor="Hand">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border Background="#DC2626" CornerRadius="8">
+                                                                <TextBlock Text="×" Foreground="White" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/>
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Fluid Color Sliders -->
+                                <StackPanel DataContext="{Binding SelectedMonitor}">
+
+                                    <Grid Margin="0,2,0,1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="🌡" FontSize="12.5" Foreground="{DynamicResource AccentTempBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding DataContext.Loc[ColorTemp], RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding ColorTempLabel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentTempBrush}"/>
+                                    </Grid>
+                                    <controls:FluidSlider Minimum="1900" Maximum="10000" WheelStep="220"
+                                                          ParameterTag="ColorTemp"
+                                                          IsFullTrackGradient="True"
+                                                          TrackBrush="{DynamicResource ColorTempTrackBrush}"
+                                                          FillBrush="{DynamicResource AccentTempBrush}"
+                                                          AccentBrush="{DynamicResource AccentTempBrush}"
+                                                          GlowColor="{DynamicResource AccentGoldGlowColor}"
+                                                          Value="{Binding ColorTemperatureK, Mode=TwoWay}"
+                                                          RightClickResetRequested="FluidSlider_RightClickReset"
+                                                          Margin="0,0,0,6"/>
+
+                                    <Grid Margin="0,0,0,1">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="🎨" FontSize="12.5" Foreground="{DynamicResource AccentPurpleBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding DataContext.Loc[Saturation], RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding SaturationLabel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentPurpleBrush}"/>
+                                    </Grid>
+                                    <controls:FluidSlider Minimum="0" Maximum="150" WheelStep="5"
+                                                          ParameterTag="Saturation"
+                                                          IsFullTrackGradient="True"
+                                                          TrackBrush="{DynamicResource SaturationTrackBrush}"
+                                                          FillBrush="{DynamicResource AccentPurpleBrush}"
+                                                          AccentBrush="{DynamicResource AccentPurpleBrush}"
+                                                          GlowColor="{DynamicResource AccentCyanGlowColor}"
+                                                          Value="{Binding Saturation, Mode=TwoWay}"
+                                                          RightClickResetRequested="FluidSlider_RightClickReset"
+                                                          Margin="0,0,0,6"/>
+
+                                    <Grid Margin="0,0,0,1">
+                                        <TextBlock Text="{Binding DataContext.Loc[Gamma], RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Text="{Binding GammaLabel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                    </Grid>
+                                    <controls:FluidSlider Minimum="0.50" Maximum="2.20" WheelStep="0.06"
+                                                          ParameterTag="Gamma"
+                                                          TrackBrush="{DynamicResource TrackBgBrush}"
+                                                          FillBrush="{DynamicResource AccentGammaBrush}"
+                                                          AccentBrush="{DynamicResource AccentGammaBrush}"
+                                                          GlowColor="{DynamicResource AccentCyanGlowColor}"
+                                                          Value="{Binding Gamma, Mode=TwoWay}"
+                                                          RightClickResetRequested="FluidSlider_RightClickReset"
+                                                          Margin="0,0,0,4"/>
+
+                                    <Grid Margin="0,0,0,0">
+                                        <TextBlock Text="{Binding DataContext.Loc[Red], RelativeSource={RelativeSource AncestorType=Window}}" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource AccentRedBrush}"/>
+                                        <TextBlock Text="{Binding RedLabel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentRedBrush}"/>
+                                    </Grid>
+                                    <controls:FluidSlider Minimum="20" Maximum="100" WheelStep="3"
+                                                          ParameterTag="Red"
+                                                          TrackBrush="{DynamicResource TrackBgBrush}"
+                                                          FillBrush="{DynamicResource AccentRedBrush}"
+                                                          AccentBrush="{DynamicResource AccentRedBrush}"
+                                                          GlowColor="#FF5A6E"
+                                                          Value="{Binding RedGain, Mode=TwoWay}"
+                                                          RightClickResetRequested="FluidSlider_RightClickReset"
+                                                          Margin="0,0,0,3"/>
+
+                                    <Grid Margin="0,0,0,0">
+                                        <TextBlock Text="{Binding DataContext.Loc[Green], RelativeSource={RelativeSource AncestorType=Window}}" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource AccentGreenBrush}"/>
+                                        <TextBlock Text="{Binding GreenLabel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreenBrush}"/>
+                                    </Grid>
+                                    <controls:FluidSlider Minimum="20" Maximum="100" WheelStep="3"
+                                                          ParameterTag="Green"
+                                                          TrackBrush="{DynamicResource TrackBgBrush}"
+                                                          FillBrush="{DynamicResource AccentGreenBrush}"
+                                                          AccentBrush="{DynamicResource AccentGreenBrush}"
+                                                          GlowColor="#4ADE80"
+                                                          Value="{Binding GreenGain, Mode=TwoWay}"
+                                                          RightClickResetRequested="FluidSlider_RightClickReset"
+                                                          Margin="0,0,0,3"/>
+
+                                    <Grid Margin="0,0,0,0">
+                                        <TextBlock Text="{Binding DataContext.Loc[Blue], RelativeSource={RelativeSource AncestorType=Window}}" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource AccentBlueBrush}"/>
+                                        <TextBlock Text="{Binding BlueLabel}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlueBrush}"/>
+                                    </Grid>
+                                    <controls:FluidSlider Minimum="20" Maximum="100" WheelStep="3"
+                                                          ParameterTag="Blue"
+                                                          TrackBrush="{DynamicResource TrackBgBrush}"
+                                                          FillBrush="{DynamicResource AccentBlueBrush}"
+                                                          AccentBrush="{DynamicResource AccentBlueBrush}"
+                                                          GlowColor="#60A5FA"
+                                                          Value="{Binding BlueGain, Mode=TwoWay}"
+                                                          RightClickResetRequested="FluidSlider_RightClickReset"
+                                                          Margin="0,0,0,8"/>
+
+                                    <!-- Color Filters -->
+                                    <TextBlock Text="{Binding DataContext.Loc[ColorFilter], RelativeSource={RelativeSource AncestorType=Window}}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                                    <UniformGrid Columns="4" Margin="0,0,0,10">
+                                        <Button Content="{Binding DataContext.Loc[Filter_Normal], RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Command="{Binding DataContext.SetFilterModeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{x:Static models:ColorFilterMode.Normal}"
+                                                Margin="0,0,4,0">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
+                                                    <Setter Property="Height" Value="28"/>
+                                                    <Setter Property="Padding" Value="4,0"/>
+                                                    <Setter Property="FontSize" Value="11"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsFilterNormal}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource ActiveCardBgBrush}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource ActiveCardBorderBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="{Binding DataContext.Loc[Filter_Grayscale], RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Command="{Binding DataContext.SetFilterModeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{x:Static models:ColorFilterMode.Grayscale}"
+                                                Margin="0,0,4,0">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
+                                                    <Setter Property="Height" Value="28"/>
+                                                    <Setter Property="Padding" Value="4,0"/>
+                                                    <Setter Property="FontSize" Value="11"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsFilterGrayscale}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource ActiveCardBgBrush}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource ActiveCardBorderBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="{Binding DataContext.Loc[Filter_Sepia], RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Command="{Binding DataContext.SetFilterModeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{x:Static models:ColorFilterMode.Sepia}"
+                                                Margin="0,0,4,0">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
+                                                    <Setter Property="Height" Value="28"/>
+                                                    <Setter Property="Padding" Value="4,0"/>
+                                                    <Setter Property="FontSize" Value="11"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsFilterSepia}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource ActivePresetBgBrush}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource ActivePresetBorderBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="{Binding DataContext.Loc[Filter_Invert], RelativeSource={RelativeSource AncestorType=Window}}"
+                                                Command="{Binding DataContext.SetFilterModeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{x:Static models:ColorFilterMode.Invert}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource PillButtonStyle}">
+                                                    <Setter Property="Height" Value="28"/>
+                                                    <Setter Property="Padding" Value="4,0"/>
+                                                    <Setter Property="FontSize" Value="11"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsFilterInvert}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource ActiveCardBgBrush}"/>
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource ActiveCardBorderBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </UniformGrid>
+                                </StackPanel>
+
+                                <!-- Drawer Footer -->
+                                <Grid Margin="0,2,0,0">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <ToggleButton Style="{StaticResource ModernToggleSwitch}"
+                                                      IsChecked="{Binding ScheduleEnabled, Mode=TwoWay}"
+                                                      Margin="0,0,8,0"/>
+                                        <TextBlock Text="{Binding Loc[AutoSchedule]}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="Ctrl+Alt+↑↓ / ←→"
+                                               FontSize="10.5"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"/>
+                                </Grid>
+
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,102 @@
+name: Build & Release BrightScreen
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-test-package:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore & Build (Release)
+        run: dotnet build BrightScreen.sln -c Release
+
+      - name: Run Unit Tests
+        run: dotnet test BrightScreen.sln -c Release --no-build --verbosity normal
+
+      - name: Publish Self-Contained Single-File win-x64 Binary
+        run: >
+          dotnet publish src\BrightScreen\BrightScreen.csproj
+          -c Release
+          -r win-x64
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none
+          -o publish
+
+      - name: Build Windows Setup Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart('v') } else { "1.0.0" }
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+          iscc "/DAppVersion=$tag" installer\BrightScreen.iss
+
+      - name: Package Portable EXE, Installer ZIP, and SHA256SUMS
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v1.0.0" }
+          New-Item -ItemType Directory -Force -Path release | Out-Null
+
+          $portableExe = "release\BrightScreen-$tag-win-x64-portable.exe"
+          Copy-Item "publish\BrightScreen.exe" $portableExe -Force
+
+          $stageDir = "release\stage"
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+          Copy-Item "publish\BrightScreen.exe" "$stageDir\BrightScreen.exe" -Force
+          Copy-Item "src\BrightScreen\Assets\BrightScreen.ico" "$stageDir\BrightScreen.ico" -Force
+          Copy-Item "src\BrightScreen\Assets\BrightScreenWarm.ico" "$stageDir\BrightScreenWarm.ico" -Force
+          Copy-Item "src\BrightScreen\Assets\BrightScreenMono.ico" "$stageDir\BrightScreenMono.ico" -Force
+          Copy-Item "install.ps1" "$stageDir\install.ps1" -Force
+          Copy-Item "uninstall.ps1" "$stageDir\uninstall.ps1" -Force
+          Copy-Item "Install-BrightScreen.bat" "$stageDir\Install-BrightScreen.bat" -Force
+          Copy-Item "Uninstall-BrightScreen.bat" "$stageDir\Uninstall-BrightScreen.bat" -Force
+          Copy-Item "README.md" "$stageDir\README.md" -Force
+          Copy-Item "LICENSE" "$stageDir\LICENSE" -Force
+          Copy-Item "CHANGELOG.md" "$stageDir\CHANGELOG.md" -Force
+
+          $zipPath = "release\BrightScreen-$tag-win-x64.zip"
+          Compress-Archive -Path "$stageDir\*" -DestinationPath $zipPath -Force
+          Remove-Item -Recurse -Force $stageDir
+
+          $releaseFiles = Get-ChildItem "release\*" -File -Exclude "SHA256SUMS.txt" | Sort-Object Name
+          $hashes = @()
+          foreach ($f in $releaseFiles) {
+            $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $hashes += "$h  $($f.Name)"
+          }
+          $hashes | Out-File -FilePath "release\SHA256SUMS.txt" -Encoding ascii
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: brightscreen-win-x64
+          path: release/*
+
+      - name: Create GitHub Release (on tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release/BrightScreen-*-win-x64-Setup.exe
+            release/BrightScreen-*-win-x64-portable.exe
+            release/BrightScreen-*-win-x64.zip
+            release/SHA256SUMS.txt
