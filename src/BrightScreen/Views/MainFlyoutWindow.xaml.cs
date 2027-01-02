@@ -22,6 +22,7 @@ public partial class MainFlyoutWindow : Window
     private RadialGradientBrush? _spotlightBrush;
 
     public bool SuppressAutoHide { get; set; }
+    public bool AllowRealClose { get; set; }
 
     public MainFlyoutWindow(MainViewModel viewModel)
     {
@@ -308,6 +309,17 @@ public partial class MainFlyoutWindow : Window
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         };
         RootContainer.BeginAnimation(OpacityProperty, fade);
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!AllowRealClose)
+        {
+            e.Cancel = true;
+            HideSmoothly();
+            return;
+        }
+        base.OnClosing(e);
     }
 
     private void Window_Deactivated(object? sender, EventArgs e)

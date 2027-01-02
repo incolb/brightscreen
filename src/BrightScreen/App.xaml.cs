@@ -465,7 +465,15 @@ public partial class App : System.Windows.Application
 
         try { _settingsWindow?.Close(); } catch { }
         try { _osdWindow?.Close(); } catch { }
-        try { _flyoutWindow?.Close(); } catch { }
+        try
+        {
+            if (_flyoutWindow is not null)
+            {
+                _flyoutWindow.AllowRealClose = true;
+                _flyoutWindow.Close();
+            }
+        }
+        catch { }
 
         _showFlyoutEvent?.Dispose();
         try { _singleInstanceMutex?.ReleaseMutex(); } catch { }
