@@ -2,6 +2,20 @@
 
 A five-minute check for Windows 10 and 11 x64. The aim is to learn which display changes, whether the setting survives a window reopen, and whether you can restore the original brightness. One screen is enough. No coding is required.
 
+## Offline report
+
+[Download the report form](https://github.com/incolb/brightscreen/raw/refs/heads/main/docs/display-check.html) and open the saved HTML file in a browser. You can also open [the file on GitHub](display-check.html) and use **Download raw file**. The gray steps provide a fixed reference to look at while testing. They do not measure brightness. Choose a language, fill in your observations and save the Markdown file before closing the page. No results are sent automatically.
+
+<a id="ozbekcha"></a>
+## O‘zbekcha
+
+[Sinov faylini saqlang](https://github.com/incolb/brightscreen/raw/refs/heads/main/docs/display-check.html), brauzerda oching va **O‘zbekcha** tilini tanlang. BrightScreen’da dastlabki qiymatni yozib oling. Yorqinlikni ozgina o‘zgartiring. Boshqa ekran ham o‘zgardimi? Panelni yopib, qayta ochganda qiymat saqlandimi? Avvalgi sozlamalarni tiklang. Sinamagan bandlarni **Tekshirilmadi** holatida qoldiring. Hisobotni saqlash uchun **.md saqlash** tugmasini bosing. Sahifa ma’lumotlarni yubormaydi.
+
+<a id="russian"></a>
+## Русский
+
+[Сохраните форму](https://github.com/incolb/brightscreen/raw/refs/heads/main/docs/display-check.html), откройте её в браузере и выберите **Русский**. Запишите исходную яркость, немного измените её в BrightScreen и проверьте второй экран. Сохранилось ли значение после повторного открытия панели? Верните исходные настройки. Для пропущенных шагов оставьте **Не проверялось**. Нажмите **Сохранить .md**. Форма ничего не отправляет автоматически.
+
 ## Before you start
 
 1. Save your work. Note the current brightness on each screen and the selected profile. Avoid testing during color-critical work or a presentation.
