@@ -381,40 +381,35 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Automatic GitHub Updates Section -->
+                    <!-- Automatic GitHub Updates Section (100% Always-On Automatic) -->
                     <TextBlock Text="{Binding Loc[Settings_Updates]}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}" Margin="0,0,0,8"/>
                     <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="1" CornerRadius="12" Padding="14,12" Margin="0,0,0,14" SnapsToDevicePixels="True">
                         <StackPanel>
-                            <CheckBox x:Name="AutoUpdateCheck" Content="{Binding Loc[Settings_AutoUpdate]}" Margin="0,0,0,10" Checked="SettingChanged" Unchecked="SettingChanged"/>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold">
+                                    <TextBlock FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold">
                                         <Run Text="{Binding Loc[Update_CurrentVersion], Mode=OneWay}"/>
                                         <Run Text=": "/>
                                         <Run Text="{Binding CurrentVersionText, Mode=OneWay}"/>
                                     </TextBlock>
-                                    <TextBlock Text="github.com/incolb/brightscreen" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,1,0,0"/>
+                                    <TextBlock Text="{Binding Loc[Settings_AutoUpdate]}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                    <TextBlock Text="github.com/incolb/brightscreen" FontSize="10.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Button Style="{StaticResource PillButtonStyle}"
-                                            Height="28"
-                                            Padding="12,0"
-                                            FontSize="11.5"
-                                            Content="{Binding Loc[Update_CheckBtn]}"
-                                            Command="{Binding CheckForUpdatesCommand}"/>
-                                    <Button Style="{StaticResource AccentButtonStyle}"
-                                            Height="28"
-                                            Padding="12,0"
-                                            FontSize="11.5"
-                                            Margin="6,0,0,0"
-                                            Content="{Binding Loc[Update_InstallBtn]}"
-                                            Command="{Binding ApplyUpdateCommand}"
-                                            Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BoolToVis}}"/>
-                                </StackPanel>
+                                <Border Grid.Column="1"
+                                        VerticalAlignment="Top"
+                                        Background="{DynamicResource BadgeBgBrush}"
+                                        BorderBrush="{DynamicResource BadgeBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="7"
+                                        Padding="9,4"
+                                        Margin="10,0,0,0"
+                                        SnapsToDevicePixels="True">
+                                    <TextBlock Text="{Binding Loc[Update_AutoActiveBadge]}" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource BadgeFgBrush}"/>
+                                </Border>
                             </Grid>
                             <TextBlock Text="{Binding UpdateStatusText}"
                                        FontSize="11"

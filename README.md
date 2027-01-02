@@ -34,16 +34,16 @@
 No `.NET` runtime installation is required — release binaries are **self-contained (`win-x64`)** and work out of the box on any Windows 10 (1809+) or Windows 11 PC.
 
 ### Option 1: Windows Installer (`Setup.exe` — Recommended)
-1. Download **`BrightScreen-v1.0.0-win-x64-Setup.exe`** from [GitHub Releases](https://github.com/incolb/brightscreen/releases/latest).
+1. Download the latest **`BrightScreen-v*-win-x64-Setup.exe`** from [GitHub Releases](https://github.com/incolb/brightscreen/releases/latest).
 2. Run the installer — no administrator privileges needed. It installs cleanly to `%LocalAppData%\Programs\BrightScreen`, creates **Desktop** and **Start Menu** shortcuts, and registers BrightScreen in **Windows Settings → Apps → Installed Apps** with a native uninstaller.
-3. Future updates are downloaded, SHA-256 verified, and installed automatically in place — **no manual reinstall needed**, and all user settings are preserved.
+3. All future updates download, verify SHA-256, and install **100% automatically in the background** — no clicking "Check Update", no manual reinstall needed, and all user settings are preserved.
 
 ### Option 2: Portable Single-File Executable
-1. Download `BrightScreen-v1.0.0-win-x64-portable.exe` from [GitHub Releases](https://github.com/incolb/brightscreen/releases/latest).
-2. Double-click to run immediately (also supports seamless in-place auto-update!).
+1. Download the latest `BrightScreen-v*-win-x64-portable.exe` from [GitHub Releases](https://github.com/incolb/brightscreen/releases/latest).
+2. Double-click to run immediately (also auto-updates 100% automatically in place!).
 
 ### Option 3: Script Installer Archive (`.zip`)
-1. Download and extract `BrightScreen-v1.0.0-win-x64.zip` from [GitHub Releases](https://github.com/incolb/brightscreen/releases/latest).
+1. Download and extract the latest `BrightScreen-v*-win-x64.zip` from [GitHub Releases](https://github.com/incolb/brightscreen/releases/latest).
 2. Double-click **`Install-BrightScreen.bat`** (or run `powershell -ExecutionPolicy Bypass -File .\install.ps1`).
 3. To uninstall cleanly at any time, uninstall from Windows Settings or double-click **`Uninstall-BrightScreen.bat`**.
 

@@ -2,7 +2,7 @@
 ; Zero-admin per-user standalone Windows installation matching VS Code / Telegram / CareUEyes standards.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 
 [Setup]

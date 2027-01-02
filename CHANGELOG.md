@@ -2,6 +2,13 @@
 
 All notable changes to **BrightScreen** are documented in this file.
 
+## [1.0.1] - 2027-01-02
+
+### Improved
+- **100% Zero-Click Automatic Updates:**
+  - Always-on background updater with GitHub API `ETag` (`304 Not Modified`, zero rate-limit cost) checking every 30 minutes, 8 seconds after boot (with 60s / 5m offline retries), automatically on network reconnect, and after waking from sleep.
+  - Removed manual "Check Update" friction — updates download, verify SHA-256, apply silently in place, and relaunch automatically while preserving 100% of user settings and display calibrations.
+
 ## [1.0.0] - 2027-01-01
 
 ### Added

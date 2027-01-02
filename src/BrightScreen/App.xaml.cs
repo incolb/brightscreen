@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
@@ -38,6 +39,8 @@ public partial class App : System.Windows.Application
     private SettingsWindow? _settingsWindow;
     private bool _cleanedUp;
     private bool _isUpdatingRestart;
+    private DateTime _lastSuccessfulUpdateCheckUtc = DateTime.MinValue;
+    private int _startupRetryCount;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -148,6 +151,7 @@ public partial class App : System.Windows.Application
         SystemEvents.DisplaySettingsChanged += OnDisplayEnvironmentChanged;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
         SystemEvents.SessionSwitch += OnSessionSwitch;
+        NetworkChange.NetworkAvailabilityChanged += OnNetworkAvailabilityChanged;
 
         bool startMinimized = e.Args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
         if (!startMinimized)
@@ -164,22 +168,19 @@ public partial class App : System.Windows.Application
             }));
         }
 
-        // Seamless background GitHub Releases auto-update check (10s after boot, then every 6 hours)
-        _ = Task.Delay(10000).ContinueWith(_ => Dispatcher.BeginInvoke(async () =>
+        // 100% Automatic zero-click GitHub Releases updater:
+        // - Checks 8s after launch (with 60s / 5m retry if Wi-Fi is still connecting)
+        // - Checks every 30 min using ETag (304 Not Modified costs zero API quota)
+        // - Also checks automatically on network reconnect and wake from sleep
+        _ = Task.Delay(8000).ContinueWith(_ => Dispatcher.BeginInvoke(async () =>
         {
-            if (_viewModel?.Settings.AutoUpdateEnabled == true)
-            {
-                await RunUpdateCheckAsync(isManual: false);
-            }
+            await RunUpdateCheckAsync(isManual: false);
         }));
 
-        _periodicUpdateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+        _periodicUpdateTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
         _periodicUpdateTimer.Tick += async (_, _) =>
         {
-            if (_viewModel?.Settings.AutoUpdateEnabled == true)
-            {
-                await RunUpdateCheckAsync(isManual: false);
-            }
+            await RunUpdateCheckAsync(isManual: false);
         };
         _periodicUpdateTimer.Start();
 
@@ -190,16 +191,25 @@ public partial class App : System.Windows.Application
         });
     }
 
+    private void OnNetworkAvailabilityChanged(object? sender, NetworkAvailabilityEventArgs e)
+    {
+        if (!e.IsAvailable || _cleanedUp) return;
+        if ((DateTime.UtcNow - _lastSuccessfulUpdateCheckUtc) < TimeSpan.FromMinutes(15)) return;
+
+        _ = Task.Delay(4000).ContinueWith(_ => Dispatcher.BeginInvoke(async () =>
+        {
+            if (!_cleanedUp)
+            {
+                await RunUpdateCheckAsync(isManual: false);
+            }
+        }));
+    }
+
     private async Task RunUpdateCheckAsync(bool isManual)
     {
         if (_updateService is null || _viewModel is null || _cleanedUp) return;
 
         var loc = LocalizationService.Current;
-        if (isManual)
-        {
-            _viewModel.SetUpdateState(_viewModel.AvailableUpdate, loc["Update_Checking"], checking: true);
-        }
-
         var result = await _updateService.CheckForUpdateAsync();
         if (_cleanedUp) return;
 
@@ -207,22 +217,31 @@ public partial class App : System.Windows.Application
         {
             if (result.Status == UpdateCheckStatus.UpdateAvailable && result.Release is not null)
             {
+                _lastSuccessfulUpdateCheckUtc = DateTime.UtcNow;
+                _startupRetryCount = 0;
                 _viewModel.SetUpdateState(result.Release, $"{loc["Update_Available"]}: {result.Release.TagName}");
 
-                // Automatic seamless update without requiring manual reinstall
-                if (!isManual && _viewModel.Settings.AutoUpdateEnabled)
-                {
-                    await RunApplyAvailableUpdateAsync();
-                }
+                // 100% automatic download, SHA-256 verification, in-place upgrade, and restart
+                await RunApplyAvailableUpdateAsync();
             }
             else if (result.Status == UpdateCheckStatus.UpToDate)
             {
-                string status = isManual ? $"{loc["Update_UpToDate"]} ({AutoUpdateService.CurrentVersionDisplay})" : string.Empty;
-                _viewModel.SetUpdateState(null, status);
+                _lastSuccessfulUpdateCheckUtc = DateTime.UtcNow;
+                _startupRetryCount = 0;
+                _viewModel.SetUpdateState(null, $"{loc["Update_UpToDate"]} ({AutoUpdateService.CurrentVersionDisplay})");
             }
-            else if (isManual)
+            else
             {
-                _viewModel.SetUpdateState(_viewModel.AvailableUpdate, $"{loc["Update_Failed"]} ({result.ErrorMessage})");
+                // Transient offline boot/sleep: retry silently after 60s, then 5m
+                if (!isManual && _startupRetryCount < 2)
+                {
+                    _startupRetryCount++;
+                    int delaySec = _startupRetryCount == 1 ? 60 : 300;
+                    _ = Task.Delay(TimeSpan.FromSeconds(delaySec)).ContinueWith(_ => Dispatcher.BeginInvoke(async () =>
+                    {
+                        if (!_cleanedUp) await RunUpdateCheckAsync(isManual: false);
+                    }));
+                }
             }
         });
     }
@@ -375,6 +394,15 @@ public partial class App : System.Windows.Application
                 _viewModel?.RefreshMonitors();
                 _viewModel?.ReapplyAfterSystemResume();
             }));
+
+            // Also check for updates smoothly after waking from sleep
+            if ((DateTime.UtcNow - _lastSuccessfulUpdateCheckUtc) >= TimeSpan.FromMinutes(30))
+            {
+                _ = Task.Delay(15000).ContinueWith(_ => Dispatcher.BeginInvoke(async () =>
+                {
+                    if (!_cleanedUp) await RunUpdateCheckAsync(isManual: false);
+                }));
+            }
         }
     }
 
@@ -443,6 +471,7 @@ public partial class App : System.Windows.Application
         SystemEvents.DisplaySettingsChanged -= OnDisplayEnvironmentChanged;
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         SystemEvents.SessionSwitch -= OnSessionSwitch;
+        NetworkChange.NetworkAvailabilityChanged -= OnNetworkAvailabilityChanged;
 
         _watchdogTimer?.Stop();
         _periodicUpdateTimer?.Stop();

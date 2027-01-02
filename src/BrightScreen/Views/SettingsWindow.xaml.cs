@@ -49,7 +49,6 @@ public partial class SettingsWindow : Window
             AutoStartCheck.IsChecked = s.StartWithWindows;
             ResetOnExitCheck.IsChecked = s.ResetSoftwareOnExit;
             ShowOsdCheck.IsChecked = s.ShowOsdOnHotkey;
-            AutoUpdateCheck.IsChecked = s.AutoUpdateEnabled;
             HotkeysEnabledCheck.IsChecked = s.HotkeysEnabled;
 
             HotkeyStepSlider.Value = s.HotkeyStep;
@@ -156,7 +155,6 @@ public partial class SettingsWindow : Window
         s.StartWithWindows = AutoStartCheck.IsChecked == true;
         s.ResetSoftwareOnExit = ResetOnExitCheck.IsChecked == true;
         s.ShowOsdOnHotkey = ShowOsdCheck.IsChecked == true;
-        s.AutoUpdateEnabled = AutoUpdateCheck.IsChecked == true;
         s.HotkeysEnabled = HotkeysEnabledCheck.IsChecked == true;
         s.HotkeyStep = (int)System.Math.Round(HotkeyStepSlider.Value);
         s.ScheduleEnabled = ScheduleEnabledCheck.IsChecked == true;

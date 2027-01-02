@@ -29,6 +29,8 @@ public sealed class AutoUpdateService : IDisposable
 {
     private readonly HttpClient _http;
     private readonly SemaphoreSlim _updateLock = new(1, 1);
+    private string? _lastEtag;
+    private UpdateReleaseInfo? _lastKnownRelease;
     private bool _disposed;
 
     public static Version CurrentVersion =>
@@ -53,14 +55,35 @@ public sealed class AutoUpdateService : IDisposable
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             cts.CancelAfter(TimeSpan.FromSeconds(15));
 
-            using var resp = await _http.GetAsync(UpdateChecker.LatestReleaseApiUrl, cts.Token).ConfigureAwait(false);
+            using var req = new HttpRequestMessage(HttpMethod.Get, UpdateChecker.LatestReleaseApiUrl);
+            if (!string.IsNullOrEmpty(_lastEtag))
+            {
+                req.Headers.TryAddWithoutValidation("If-None-Match", _lastEtag);
+            }
+
+            using var resp = await _http.SendAsync(req, cts.Token).ConfigureAwait(false);
+            if (resp.StatusCode == System.Net.HttpStatusCode.NotModified)
+            {
+                if (_lastKnownRelease is not null && UpdateChecker.IsNewerVersion(CurrentVersion, _lastKnownRelease.Version))
+                {
+                    return new UpdateCheckResult(UpdateCheckStatus.UpdateAvailable, _lastKnownRelease);
+                }
+                return new UpdateCheckResult(UpdateCheckStatus.UpToDate, _lastKnownRelease);
+            }
+
             if (!resp.IsSuccessStatusCode)
             {
                 return new UpdateCheckResult(UpdateCheckStatus.Error, null, $"HTTP {(int)resp.StatusCode}");
             }
 
+            if (resp.Headers.ETag is not null)
+            {
+                _lastEtag = resp.Headers.ETag.ToString();
+            }
+
             string json = await resp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
             var release = UpdateChecker.ParseReleaseJson(json);
+            _lastKnownRelease = release;
             if (release is null)
             {
                 return new UpdateCheckResult(UpdateCheckStatus.UpToDate, null);

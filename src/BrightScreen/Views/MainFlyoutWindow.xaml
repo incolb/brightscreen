@@ -142,7 +142,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <!-- Seamless Auto-Update Notification Pill (hidden when up to date) -->
+                    <!-- Live Auto-Update Progress Banner (only visible while downloading/applying automatically) -->
                     <Border Background="{DynamicResource ActiveCardBgBrush}"
                             BorderBrush="{DynamicResource ActiveCardBorderBrush}"
                             BorderThickness="1"
@@ -151,23 +151,10 @@
                             Margin="0,0,0,10"
                             SnapsToDevicePixels="True"
                             Visibility="{Binding HasAvailableUpdate, Converter={StaticResource BoolToVis}}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="⬇" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding UpdateBannerText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                            <Button Grid.Column="1"
-                                    Style="{StaticResource AccentButtonStyle}"
-                                    Height="24"
-                                    Padding="10,0"
-                                    FontSize="11"
-                                    Content="{Binding Loc[Update_InstallBtn]}"
-                                    Command="{Binding ApplyUpdateCommand}"/>
-                        </Grid>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="⬇" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource AccentCyanBrush}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding UpdateBannerText}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
                     </Border>
 
                     <!-- Crisp Glass Monitor Selector Strip -->

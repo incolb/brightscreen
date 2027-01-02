@@ -104,7 +104,7 @@ $today = (Get-Date).ToString("yyyyMMdd")
 $uninstCmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$targetUninst`""
 
 Set-ItemProperty -Path $uninstKey -Name "DisplayName" -Value "BrightScreen"
-Set-ItemProperty -Path $uninstKey -Name "DisplayVersion" -Value "1.0.0"
+Set-ItemProperty -Path $uninstKey -Name "DisplayVersion" -Value "1.0.1"
 Set-ItemProperty -Path $uninstKey -Name "Publisher" -Value "BrightScreen"
 Set-ItemProperty -Path $uninstKey -Name "InstallDate" -Value $today
 Set-ItemProperty -Path $uninstKey -Name "InstallLocation" -Value "$installDir\"
@@ -132,7 +132,7 @@ public static extern void SHChangeNotify(uint wEventId, uint uFlags, System.IntP
 '@ -ErrorAction SilentlyContinue
 try { [BrightScreenInstall.ShellRefresh]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero) } catch { }
 
-Write-Output "Installed BrightScreen v1.0.0 successfully:"
+Write-Output "Installed BrightScreen v1.0.1 successfully:"
 Write-Output "  Executable : $targetExe"
 Write-Output "  Desktop    : $desktopShortcut"
 Write-Output "  Start Menu : $startShortcut"
