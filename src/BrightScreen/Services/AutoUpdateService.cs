@@ -76,18 +76,17 @@ public sealed class AutoUpdateService : IDisposable
                 return new UpdateCheckResult(UpdateCheckStatus.Error, null, $"HTTP {(int)resp.StatusCode}");
             }
 
-            if (resp.Headers.ETag is not null)
-            {
-                _lastEtag = resp.Headers.ETag.ToString();
-            }
-
             string json = await resp.Content.ReadAsStringAsync(cts.Token).ConfigureAwait(false);
             var release = UpdateChecker.ParseReleaseJson(json);
-            _lastKnownRelease = release;
             if (release is null)
             {
-                return new UpdateCheckResult(UpdateCheckStatus.UpToDate, null);
+                // A release can still be uploading. Retry its metadata on the next check.
+                _lastEtag = null;
+                _lastKnownRelease = null;
+                return new UpdateCheckResult(UpdateCheckStatus.Error, null, "No complete, compatible release found");
             }
+            _lastKnownRelease = release;
+            _lastEtag = resp.Headers.ETag?.ToString();
 
             if (UpdateChecker.IsNewerVersion(CurrentVersion, release.Version))
             {
@@ -119,6 +118,7 @@ public sealed class AutoUpdateService : IDisposable
             return (false, "Update already in progress");
         }
 
+        string? updateDir = null;
         try
         {
             string? currentExe = Environment.ProcessPath;
@@ -130,58 +130,32 @@ public sealed class AutoUpdateService : IDisposable
             string appDir = Path.GetDirectoryName(currentExe)!;
             bool isSetupInstall = File.Exists(Path.Combine(appDir, "unins000.exe"));
 
-            string? downloadUrl;
-            string? fileName;
-            bool useSetupInstaller;
+            string? downloadUrl = isSetupInstall ? release.SetupAssetUrl : release.PortableAssetUrl;
+            string? fileName = isSetupInstall ? release.SetupAssetName : release.PortableAssetName;
+            if (string.IsNullOrWhiteSpace(downloadUrl) || string.IsNullOrWhiteSpace(fileName))
+                return (false, "No matching update package for this installation");
 
-            if (isSetupInstall && !string.IsNullOrWhiteSpace(release.SetupAssetUrl) && !string.IsNullOrWhiteSpace(release.SetupAssetName))
-            {
-                downloadUrl = release.SetupAssetUrl;
-                fileName = release.SetupAssetName;
-                useSetupInstaller = true;
-            }
-            else if (!string.IsNullOrWhiteSpace(release.PortableAssetUrl) && !string.IsNullOrWhiteSpace(release.PortableAssetName))
-            {
-                downloadUrl = release.PortableAssetUrl;
-                fileName = release.PortableAssetName;
-                useSetupInstaller = false;
-            }
-            else if (!string.IsNullOrWhiteSpace(release.SetupAssetUrl) && !string.IsNullOrWhiteSpace(release.SetupAssetName))
-            {
-                downloadUrl = release.SetupAssetUrl;
-                fileName = release.SetupAssetName;
-                useSetupInstaller = true;
-            }
-            else
-            {
-                return (false, "No compatible Windows x64 update asset found in release");
-            }
+            if (string.IsNullOrWhiteSpace(release.ChecksumsAssetUrl))
+                return (false, "Missing release checksums");
+            string checksums = await _http.GetStringAsync(release.ChecksumsAssetUrl, ct).ConfigureAwait(false);
+            string? expectedHash = UpdateChecker.ParseExpectedSha256(checksums, fileName);
+            if (expectedHash is null)
+                return (false, "Missing or invalid package checksum");
 
-            string updateDir = Path.Combine(Path.GetTempPath(), "BrightScreenUpdate", release.TagName);
+            // A separate staging area prevents concurrent instances from sharing partial files.
+            updateDir = Path.Combine(Path.GetTempPath(), "BrightScreenUpdate", Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(updateDir);
             string targetFile = Path.Combine(updateDir, Path.GetFileName(fileName));
 
-            // 1. Stream download with live percentage updates
             statusProgress?.Invoke("downloading", 0);
             await DownloadFileWithProgressAsync(downloadUrl, targetFile, pct => statusProgress?.Invoke("downloading", pct), ct)
                 .ConfigureAwait(false);
 
-            // 2. Verify SHA-256 against SHA256SUMS.txt if published with release
-            if (!string.IsNullOrWhiteSpace(release.ChecksumsAssetUrl))
+            statusProgress?.Invoke("verifying", 100);
+            if (!UpdateChecker.VerifyFileSha256(targetFile, expectedHash))
             {
-                statusProgress?.Invoke("verifying", 100);
-                string checksums = await _http.GetStringAsync(release.ChecksumsAssetUrl, ct).ConfigureAwait(false);
-                string? expectedHash = UpdateChecker.ParseExpectedSha256(checksums, fileName);
-                if (!string.IsNullOrWhiteSpace(expectedHash))
-                {
-                    if (!UpdateChecker.VerifyFileSha256(targetFile, expectedHash))
-                    {
-                        try { File.Delete(targetFile); } catch { }
-                        AppLogger.Error("AutoUpdate", $"SHA-256 verification failed for {fileName}");
-                        return (false, "SHA-256 checksum mismatch");
-                    }
-                    AppLogger.Info("AutoUpdate", $"SHA-256 verified for {fileName}");
-                }
+                AppLogger.Error("AutoUpdate", $"SHA-256 verification failed for {fileName}");
+                return (false, "SHA-256 checksum mismatch");
             }
 
             // 3. Stage the headless in-place updater script
@@ -190,7 +164,7 @@ public sealed class AutoUpdateService : IDisposable
             int currentPid = Environment.ProcessId;
             string versionClean = $"{release.Version.Major}.{release.Version.Minor}.{release.Version.Build}";
 
-            string scriptBody = useSetupInstaller
+            string scriptBody = isSetupInstall
                 ? BuildSetupUpgradeScript(currentPid, targetFile, currentExe, updateDir)
                 : BuildPortableSwapScript(currentPid, targetFile, currentExe, versionClean, updateDir);
 
@@ -208,8 +182,10 @@ public sealed class AutoUpdateService : IDisposable
                 WorkingDirectory = updateDir
             };
 
-            Process.Start(psi);
-            AppLogger.Info("AutoUpdate", $"Launched seamless in-place updater ({(useSetupInstaller ? "Setup" : "Portable")}) for {release.TagName}");
+            using var worker = Process.Start(psi);
+            if (worker is null) return (false, "Could not start the updater");
+            updateDir = null; // The worker owns cleanup after handoff.
+            AppLogger.Info("AutoUpdate", $"Launched seamless in-place updater ({(isSetupInstall ? "Setup" : "Portable")}) for {release.TagName}");
             return (true, null);
         }
         catch (Exception ex)
@@ -219,6 +195,12 @@ public sealed class AutoUpdateService : IDisposable
         }
         finally
         {
+            if (updateDir is not null)
+            {
+                try { Directory.Delete(updateDir, recursive: true); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
             _updateLock.Release();
         }
     }

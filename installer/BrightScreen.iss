@@ -9,6 +9,7 @@
 AppId={{B8E4C7A2-6F1D-4E9B-9A3C-5D2F1E8B7A01}
 AppName=BrightScreen
 AppVersion={#AppVersion}
+VersionInfoVersion={#AppVersion}.0
 AppVerName=BrightScreen {#AppVersion}
 AppPublisher=BrightScreen
 AppPublisherURL=https://github.com/incolb/brightscreen
