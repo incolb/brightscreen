@@ -33,6 +33,10 @@ $targetExe = Join-Path $installDir "BrightScreen.exe"
 $targetIcon = Join-Path $installDir "BrightScreenWarm.ico"
 $targetUninst = Join-Path $installDir "uninstall.ps1"
 
+# Read the selected executable before modifying the existing installation.
+$binaryVersion = (Get-Item -LiteralPath $SourceExe).VersionInfo
+$displayVersion = '{0}.{1}.{2}' -f $binaryVersion.FileMajorPart, $binaryVersion.FileMinorPart, $binaryVersion.FileBuildPart
+
 # Stop running BrightScreen cleanly before updating binary
 Get-Process -Name "BrightScreen" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 350
@@ -104,16 +108,16 @@ $today = (Get-Date).ToString("yyyyMMdd")
 $uninstCmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$targetUninst`""
 
 Set-ItemProperty -Path $uninstKey -Name "DisplayName" -Value "BrightScreen"
-Set-ItemProperty -Path $uninstKey -Name "DisplayVersion" -Value "0.0.0"
+Set-ItemProperty -Path $uninstKey -Name "DisplayVersion" -Value $displayVersion
 Set-ItemProperty -Path $uninstKey -Name "Publisher" -Value "BrightScreen"
 Set-ItemProperty -Path $uninstKey -Name "InstallDate" -Value $today
 Set-ItemProperty -Path $uninstKey -Name "InstallLocation" -Value "$installDir\"
 Set-ItemProperty -Path $uninstKey -Name "DisplayIcon" -Value $activeIcon
 Set-ItemProperty -Path $uninstKey -Name "EstimatedSize" -Value $sizeKB -Type DWord
-Set-ItemProperty -Path $uninstKey -Name "MajorVersion" -Value 0 -Type DWord
-Set-ItemProperty -Path $uninstKey -Name "MinorVersion" -Value 0 -Type DWord
-Set-ItemProperty -Path $uninstKey -Name "VersionMajor" -Value 0 -Type DWord
-Set-ItemProperty -Path $uninstKey -Name "VersionMinor" -Value 0 -Type DWord
+Set-ItemProperty -Path $uninstKey -Name "MajorVersion" -Value $binaryVersion.FileMajorPart -Type DWord
+Set-ItemProperty -Path $uninstKey -Name "MinorVersion" -Value $binaryVersion.FileMinorPart -Type DWord
+Set-ItemProperty -Path $uninstKey -Name "VersionMajor" -Value $binaryVersion.FileMajorPart -Type DWord
+Set-ItemProperty -Path $uninstKey -Name "VersionMinor" -Value $binaryVersion.FileMinorPart -Type DWord
 Set-ItemProperty -Path $uninstKey -Name "NoModify" -Value 1 -Type DWord
 Set-ItemProperty -Path $uninstKey -Name "NoRepair" -Value 1 -Type DWord
 Set-ItemProperty -Path $uninstKey -Name "UninstallString" -Value $uninstCmd
@@ -132,7 +136,7 @@ public static extern void SHChangeNotify(uint wEventId, uint uFlags, System.IntP
 '@ -ErrorAction SilentlyContinue
 try { [BrightScreenInstall.ShellRefresh]::SHChangeNotify(0x08000000, 0x0000, [IntPtr]::Zero, [IntPtr]::Zero) } catch { }
 
-Write-Output "Installed BrightScreen v0.0.0 successfully:"
+Write-Output "Installed BrightScreen v$displayVersion successfully:"
 Write-Output "  Executable : $targetExe"
 Write-Output "  Desktop    : $desktopShortcut"
 Write-Output "  Start Menu : $startShortcut"

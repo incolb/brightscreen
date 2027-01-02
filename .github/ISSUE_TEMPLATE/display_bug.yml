@@ -1,0 +1,67 @@
+name: Display or app problem
+description: Report an unexpected change in brightness, monitor selection, the panel or another BrightScreen feature.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search for an existing report first. You can write in English, Uzbek or Russian.
+        This report is public. Omit serial numbers, raw EDID, usernames, full logs and work files.
+        See `docs/display-testing.md` for optional display checks.
+  - type: input
+    id: version
+    attributes:
+      label: BrightScreen version or commit
+      description: Use the release tag or the source commit. Write unknown if unavailable.
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Installation method
+      options:
+        - Setup installer
+        - Portable executable
+        - ZIP archive
+        - Built from source
+        - Unknown
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and build
+      placeholder: "Windows 11, 24H2"
+    validations:
+      required: true
+  - type: textarea
+    id: displays
+    attributes:
+      label: Display setup
+      description: Include the connection, HDR state and any dock or adapter. Leave out device identifiers.
+      placeholder: "Laptop panel and an external HDMI monitor in extended mode. HDR off."
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Which display did you select? What did you change? How often did this happen?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Actual result
+      description: Include slider values and what changed on each screen, if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: recovery
+    attributes:
+      label: Recovery and previous versions
+      description: Record what helped, whether settings were restored and the last working version, if known.

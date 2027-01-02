@@ -43,13 +43,13 @@ public static class UpdateChecker
             clean = clean[..dashIdx];
         }
 
-        var parts = clean.Split('.', StringSplitOptions.RemoveEmptyEntries);
+        var parts = clean.Split('.');
         if (parts.Length is < 2 or > 4) return false;
 
         int[] nums = new int[4];
         for (int i = 0; i < parts.Length; i++)
         {
-            if (!int.TryParse(parts[i], out int n) || n < 0) return false;
+            if (!int.TryParse(parts[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int n)) return false;
             nums[i] = n;
         }
 
@@ -96,6 +96,9 @@ public static class UpdateChecker
         if (!TryParseSemVer(tag, out var parsedVersion))
             return null;
 
+        // Only consume stable releases, even when a preview was marked as latest.
+        if (tag.Contains('-')) return null;
+
         string body = root.TryGetProperty("body", out var bodyProp) ? bodyProp.GetString() ?? string.Empty : string.Empty;
         string htmlUrl = root.TryGetProperty("html_url", out var urlProp) ? urlProp.GetString() ?? ReleasesPageUrl : ReleasesPageUrl;
 
@@ -111,22 +114,17 @@ public static class UpdateChecker
                 string dlUrl = asset.TryGetProperty("browser_download_url", out var dProp) ? dProp.GetString() ?? string.Empty : string.Empty;
                 if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(dlUrl)) continue;
 
-                string lower = name.ToLowerInvariant();
-                if (lower == "sha256sums.txt")
+                if (name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase))
                 {
                     checksumsUrl = dlUrl;
                 }
-                else if (lower.EndsWith(".exe") && lower.Contains("setup"))
+                else if (name.Equals($"BrightScreen-{tag}-win-x64-Setup.exe", StringComparison.OrdinalIgnoreCase))
                 {
                     setupUrl = dlUrl;
                     setupName = name;
                 }
-                else if (lower.EndsWith(".exe") && lower.Contains("portable"))
-                {
-                    portableUrl = dlUrl;
-                    portableName = name;
-                }
-                else if (lower == "brightscreen.exe" && portableUrl is null)
+                else if (name.Equals($"BrightScreen-{tag}-win-x64-portable.exe", StringComparison.OrdinalIgnoreCase)
+                         || (portableUrl is null && name.Equals("BrightScreen.exe", StringComparison.OrdinalIgnoreCase)))
                 {
                     portableUrl = dlUrl;
                     portableName = name;
@@ -134,7 +132,7 @@ public static class UpdateChecker
             }
         }
 
-        if (setupUrl is null && portableUrl is null) return null;
+        if (checksumsUrl is null || (setupUrl is null && portableUrl is null)) return null;
 
         return new UpdateReleaseInfo(
             parsedVersion,
@@ -154,26 +152,22 @@ public static class UpdateChecker
             return null;
 
         string target = Path.GetFileName(targetFileName).Trim();
+        string? result = null;
         var lines = checksumsText.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
         foreach (string rawLine in lines)
         {
             string line = rawLine.Trim();
-            if (line.Length < 66) continue;
-
             var parts = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length < 2) continue;
+            if (parts.Length < 2 || !string.Equals(parts[^1].TrimStart('*'), target, StringComparison.OrdinalIgnoreCase))
+                continue;
 
-            string hash = parts[0].Trim();
-            string file = parts[^1].Trim().TrimStart('*');
-            if (hash.Length == 64
-                && hash.All(Uri.IsHexDigit)
-                && string.Equals(Path.GetFileName(file), target, StringComparison.OrdinalIgnoreCase))
-            {
-                return hash.ToLowerInvariant();
-            }
+            // One exact entry per release asset. Never pick between competing hashes.
+            if (parts.Length != 2 || result is not null || parts[0].Length != 64 || !parts[0].All(Uri.IsHexDigit))
+                return null;
+            result = parts[0].ToLowerInvariant();
         }
 
-        return null;
+        return result;
     }
 
     public static bool VerifyFileSha256(string filePath, string expectedHex)
